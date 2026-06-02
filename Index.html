@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>چت هوشمند MiMo | Xiaomi</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Vazirmatn -->
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Marked.js for Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <!-- DOMPurify for sanitizing HTML -->
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js"></script>
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .markdown-body pre {
+            direction: ltr;
+            text-align: left;
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+        }
+        .markdown-body code {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.25rem;
+            font-size: 0.875em;
+        }
+        .markdown-body pre code {
+            background-color: transparent;
+            color: inherit;
+            padding: 0;
+        }
+        .markdown-body p {
+            margin-bottom: 0.75rem;
+            line-height: 1.75;
+        }
+        .markdown-body ul, .markdown-body ol {
+            margin-bottom: 0.75rem;
+            padding-right: 1.5rem;
+        }
+        .markdown-body li {
+            margin-bottom: 0.25rem;
+        }
+        
+        .typing-cursor::after {
+            content: '▋';
+            animation: blink 1s infinite;
+            color: #3b82f6;
+            margin-right: 2px;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-primary-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary-500/30">
+                <i class="ph ph-sparkle text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg text-slate-800">دستیار هوشمند MiMo</h1>
+                <p class="text-xs text-slate-500">قدرت گرفته از Xiaomi LLM-Core</p>
+            </div>
+        </div>
+        <button onclick="toggleSettings()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors relative">
+            <i class="ph ph-gear text-2xl"></i>
+            <span id="settings-indicator" class="absolute top-2 left-2 w-2 h-2 bg-red-500 rounded-full hidden"></span>
+        </button>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex-1 flex overflow-hidden relative">
+        
+        <!-- Settings Sidebar -->
+        <aside id="settings-panel" class="absolute lg:relative z-20 w-80 h-full bg-white border-l border-slate-200 transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col shadow-2xl lg:shadow-none">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="font-bold text-slate-700 flex items-center gap-2">
+                    <i class="ph ph-sliders-horizontal"></i>
+                    تنظیمات پیشرفته
+                </h2>
+                <button onclick="toggleSettings()" class="lg:hidden p-1 hover:bg-slate-100 rounded">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-4 space-y-6">
+                <!-- API Key -->
+                <div class="space-y-2">
+                    <label class="text-sm font-semibold text-slate-700 flex items-center gap-1">
+                        کلید API <span class="text-red-500">*</span>
+                    </label>
+                    <input type="password" id="api-key" placeholder="api-key خود را وارد کنید" 
+                        class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none text-sm transition-all"
+                        oninput="saveSettings()">
+                    <p class="text-xs text-slate-500">کلید شما فقط در مرورگر شما ذخیره می‌شود.</p>
+                </div>
+
+                <!-- Model Selection -->
+                <div class="space-y-2">
+                    <label class="text-sm font-semibold text-slate-700">مدل زبانی</label>
+                    <select id="model-select" onchange="saveSettings()" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none text-sm bg-white">
+                        <option value="mimo-v2.5-pro">MiMo V2.5 Pro (پیشنهادی)</option>
+                        <option value="mimo-v2.5">MiMo V2.5</option>
+                        <option value="mimo-v2-flash">MiMo V2 Flash (سریع)</option>
+                        <option value="mimo-v2-omni">MiMo V2 Omni</option>
+                    </select>
+                </div>
+
+                <!-- Advanced Parameters -->
+                <div class="space-y-4 pt-4 border-t border-slate-200">
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <label class="text-sm font-semibold text-slate-700">دما (Temperature)</label>
+                            <span id="temp-value" class="text-xs font-mono text-primary-600 bg-primary-50 px-2 py-0.5 rounded">1.0</span>
+                        </div>
+                        <input type="range" id="temperature" min="0" max="1.5" step="0.1" value="1.0" 
+                            class="w-full accent-primary-600 cursor-pointer" oninput="updateRangeLabel('temp-value', this.value); saveSettings()">
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <label class="text-sm font-semibold text-slate-700">حداکثر توکن</label>
+                            <span id="tokens-value" class="text-xs font-mono text-primary-600 bg-primary-50 px-2 py-0.5 rounded">4096</span>
+                        </div>
+                        <input type="range" id="max-tokens" min="256" max="32768" step="256" value="4096" 
+                            class="w-full accent-primary-600 cursor-pointer" oninput="updateRangeLabel('tokens-value', this.value); saveSettings()">
+                    </div>
+                </div>
+
+                <!-- Toggles -->
+                <div class="space-y-3 pt-4 border-t border-slate-200">
+                    <label class="flex items-center justify-between cursor-pointer group">
+                        <span class="text-sm font-semibold text-slate-700 group-hover:text-primary-600 transition-colors">
+                            <i class="ph ph-brain mr-1"></i> تفکر عمیق (Deep Thinking)
+                        </span>
+                        <input type="checkbox" id="thinking-toggle" checked onchange="saveSettings()" class="w-10 h-5 bg-slate-200 rounded-full appearance-none checked:bg-primary-600 relative transition-colors cursor-pointer">
+                    </label>
+                    <p class="text-xs text-slate-500 leading-relaxed">مدل قبل از پاسخ‌دهی، فرآیند استدلال و تحلیل خود را به صورت داخلی انجام می‌دهد.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Chat Area -->
+        <main class="flex-1 flex flex-col relative bg-slate-50/50">
+            <!-- Messages Container -->
+            <div id="chat-container" class="flex-1 overflow-y-auto p-4 space-y-6 scroll-smooth">
+                <!-- Welcome Message -->
+                <div class="flex gap-4 max-w-3xl mx-auto">
+                    <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0 mt-1">
+                        <i class="ph ph-sparkle text-primary-600"></i>
+                    </div>
+                    <div class="flex-1 space-y-2">
+                        <div class="font-semibold text-slate-800">MiMo Assistant</div>
+                        <div class="markdown-body text-slate-700 text-sm leading-relaxed">
+                            سلام! من دستیار هوشمند MiMo هستم. چگونه می‌توانم به شما کمک کنم؟ 
+                            <br>می‌توانید متن، تصویر، فایل صوتی یا ویدیویی خود را آپلود کنید تا آن را تحلیل کنم.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="border-t border-slate-200 bg-white p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+                <div class="max-w-3xl mx-auto">
+                    <!-- File Previews -->
+                    <div id="file-previews" class="flex flex-wrap gap-2 mb-3 hidden">
+                        <!-- Dynamic file previews will be inserted here -->
+                    </div>
+
+                    <!-- Input Wrapper -->
+                    <div class="relative border border-slate-300 rounded-2xl bg-slate-50 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100 transition-all shadow-sm">
+                        <textarea id="message-input" rows="2" placeholder="پیام خود را بنویسید..." 
+                            class="w-full bg-transparent px-4 py-3 pr-12 outline-none resize-none text-slate-700 placeholder-slate-400"
+                            onkeydown="handleKeyDown(event)"></textarea>
+                        
+                        <div class="flex items-center justify-between px-3 pb-2">
+                            <div class="flex items-center gap-2">
+                                <input type="file" id="file-input" multiple accept="image/*,audio/*,video/*" class="hidden" onchange="handleFileSelect(event)">
+                                <button onclick="document.getElementById('file-input').click()" class="p-2 text-slate-500 hover:text-primary-600 hover:bg-primary-50 rounded-xl transition-all tooltip" title="پیوست فایل">
+                                    <i class="ph ph-paperclip text-xl"></i>
+                                </button>
+                            </div>
+                            
+                            <button id="send-btn" onclick="sendMessage()" class="p-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl shadow-md shadow-primary-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 px-4">
+                                <span class="text-sm font-semibold hidden sm:inline">ارسال</span>
+                                <i class="ph ph-paper-plane-right text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="text-center mt-2">
+                        <p class="text-xs text-slate-400">هوش مصنوعی ممکن است اشتباه کند. اطلاعات حساس را بررسی کنید.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Overlay for mobile settings -->
+    <div id="overlay" onclick="toggleSettings()" class="fixed inset-0 bg-black/50 z-10 hidden lg:hidden backdrop-blur-sm"></div>
+
+    <script>
+        // --- State Management ---
+        let messages = [];
+        let attachedFiles = [];
+        let isGenerating = false;
+        
+        const API_URL = 'https://api.xiaomimimo.com/v1/chat/completions';
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            configureMarked();
+        });
+
+        // --- Settings Management ---
+        function loadSettings() {
+            const apiKey = localStorage.getItem('mimo_api_key');
+            const model = localStorage.getItem('mimo_model');
+            const temp = localStorage.getItem('mimo_temp');
+            const maxTokens = localStorage.getItem('mimo_max_tokens');
+            const thinking = localStorage.getItem('mimo_thinking');
+
+            if (apiKey) document.getElementById('api-key').value = apiKey;
+            if (model) document.getElementById('model-select').value = model;
+            if (temp) {
+                document.getElementById('temperature').value = temp;
+                updateRangeLabel('temp-value', temp);
+            }
+            if (maxTokens) {
+                document.getElementById('max-tokens').value = maxTokens;
+                updateRangeLabel('tokens-value', maxTokens);
+            }
+            if (thinking !== null) {
+                document.getElementById('thinking-toggle').checked = thinking === 'true';
+            }
+
+            checkApiKey();
+        }
+
+        function saveSettings() {
+            localStorage.setItem('mimo_api_key', document.getElementById('api-key').value);
+            localStorage.setItem('mimo_model', document.getElementById('model-select').value);
+            localStorage.setItem('mimo_temp', document.getElementById('temperature').value);
+            localStorage.setItem('mimo_max_tokens', document.getElementById('max-tokens').value);
+            localStorage.setItem('mimo_thinking', document.getElementById('thinking-toggle').checked);
+            checkApiKey();
+        }
+
+        function checkApiKey() {
+            const apiKey = document.getElementById('api-key').value.trim();
+            const indicator = document.getElementById('settings-indicator');
+            if (!apiKey) {
+                indicator.classList.remove('hidden');
+            } else {
+                indicator.classList.add('hidden');
+            }
+        }
+
+        function updateRangeLabel(id, value) {
+            document.getElementById(id).textContent = value;
+        }
+
+        function toggleSettings() {
+            const panel = document.getElementById('settings-panel');
+            const overlay = document.getElementById('overlay');
+            
+            if (panel.classList.contains('translate-x-full')) {
+                panel.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                panel.classList.add('translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // --- File Handling ---
+        async function handleFileSelect(event) {
+            const files = event.target.files;
+            if (!files.length) return;
+
+            for (const file of files) {
+                const base64 = await fileToBase64(file);
+                attachedFiles.push({
+                    file: file,
+                    base64: base64,
+                    type: file.type
+                });
+            }
+            renderFilePreviews();
+            event.target.value = ''; // Reset input
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        function renderFilePreviews() {
+            const container = document.getElementById('file-previews');
+            container.innerHTML = '';
+            
+            if (attachedFiles.length === 0) {
+                container.classList.add('hidden');
+                return;
+            }
+            
+            container.classList.remove('hidden');
+            
+            attachedFiles.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'relative group bg-slate-100 border border-slate-200 rounded-lg p-2 flex items-center gap-2 max-w-xs';
+                
+                let icon = '';
+                if (item.type.startsWith('image/')) {
+                    icon = `<img src="${item.base64}" class="w-10 h-10 rounded object-cover">`;
+                } else if (item.type.startsWith('audio/')) {
+                    icon = `<div class="w-10 h-10 bg-purple-100 rounded flex items-center justify-center"><i class="ph ph-music-note text-purple-600 text-xl"></i></div>`;
+                } else if (item.type.startsWith('video/')) {
+                    icon = `<div class="w-10 h-10 bg-red-100 rounded flex items-center justify-center"><i class="ph ph-video text-red-600 text-xl"></i></div>`;
+                } else {
+                    icon = `<div class="w-10 h-10 bg-slate-200 rounded flex items-center justify-center"><i class="ph ph-file text-slate-600 text-xl"></i></div>`;
+                }
+                
+                div.innerHTML = `
+                    ${icon}
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-medium text-slate-700 truncate">${item.file.name}</p>
+                        <p class="text-[10px] text-slate-500">${(item.file.size / 1024 / 1024).toFixed(2)} MB</p>
+                    </div>
+                    <button onclick="removeFile(${index})" class="p-1 hover:bg-red-100 text-slate-400 hover:text-red-500 rounded transition-colors">
+                        <i class="ph ph-x text-sm"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function removeFile(index) {
+            attachedFiles.splice(index, 1);
+            renderFilePreviews();
+        }
+
+        // --- Chat Logic ---
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            if (isGenerating) return;
+            
+            const apiKey = document.getElementById('api-key').value.trim();
+            if (!apiKey) {
+                alert('لطفاً ابتدا کلید API خود را در تنظیمات وارد کنید.');
+                toggleSettings();
+                return;
+            }
+
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            
+            if (!text && attachedFiles.length === 0) return;
+
+            // Add user message to UI
+            addMessageToUI('user', text, attachedFiles);
+            
+            // Prepare payload
+            const content = [];
+            if (text) {
+                content.push({ type: "text", text: text });
+            }
+            
+            for (const item of attachedFiles) {
+                if (item.type.startsWith('image/')) {
+                    content.push({ type: "image_url", image_url: { url: item.base64 } });
+                } else if (item.type.startsWith('audio/')) {
+                    const format = item.file.name.endsWith('.mp3') ? 'mp3' : 'wav';
+                    content.push({ 
+                        type: "input_audio", 
+                        input_audio: { 
+                            data: item.base64.split(',')[1], 
+                            format: format 
+                        } 
+                    });
+                } else if (item.type.startsWith('video/')) {
+                    content.push({ type: "video_url", video_url: { url: item.base64 } });
+                }
+            }
+
+            messages.push({ role: "user", content: content.length === 1 && content[0].type === "text" ? text : content });
+
+            // Clear input
+            input.value = '';
+            attachedFiles = [];
+            renderFilePreviews();
+            
+            // Show loading
+            isGenerating = true;
+            updateSendButton();
+            const assistantMessageId = addMessageToUI('assistant', '', [], true);
+
+            try {
+                const payload = {
+                    model: document.getElementById('model-select').value,
+                    messages: messages,
+                    temperature: parseFloat(document.getElementById('temperature').value),
+                    max_completion_tokens: parseInt(document.getElementById('max-tokens').value),
+                    stream: true,
+                    thinking: {
+                        type: document.getElementById('thinking-toggle').checked ? "enabled" : "disabled"
+                    }
+                };
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'api-key': apiKey
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error?.message || `خطای HTTP: ${response.status}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = '';
+                let reasoningText = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value, { stream: true });
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6).trim();
+                            if (data === '[DONE]') continue;
+                            
+                            try {
+                                const parsed = JSON.parse(data);
+                                const delta = parsed.choices[0]?.delta;
+                                
+                                if (delta?.reasoning_content) {
+                                    reasoningText += delta.reasoning_content;
+                                }
+                                if (delta?.content) {
+                                    fullText += delta.content;
+                                }
+                                
+                                updateMessageUI(assistantMessageId, fullText, reasoningText);
+                            } catch (e) {
+                                // Ignore parse errors for incomplete chunks
+                            }
+                        }
+                    }
+                }
+
+                // Save to history
+                messages.push({ 
+                    role: "assistant", 
+                    content: fullText,
+                    reasoning_content: reasoningText
+                });
+
+            } catch (error) {
+                console.error('Error:', error);
+                updateMessageUI(assistantMessageId, `⚠️ خطا: ${error.message}`, '', true);
+                // Remove failed message from history
+                messages.pop();
+            } finally {
+                isGenerating = false;
+                updateSendButton();
+                removeTypingCursor(assistantMessageId);
+            }
+        }
+
+        // --- UI Updates ---
+        function addMessageToUI(role, text, files, isLoading = false) {
+            const container = document.getElementById('chat-container');
+            const id = 'msg-' + Date.now();
+            
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = `flex gap-4 max-w-3xl mx-auto ${role === 'user' ? 'flex-row-reverse' : ''}`;
+            
+            const avatar = role === 'user' 
+                ? `<div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0 mt-1"><i class="ph ph-user text-slate-600"></i></div>`
+                : `<div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0 mt-1"><i class="ph ph-sparkle text-primary-600"></i></div>`;
+            
+            let filesHtml = '';
+            if (files && files.length > 0) {
+                filesHtml = '<div class="flex flex-wrap gap-2 mb-2">';
+                files.forEach(item => {
+                    if (item.type.startsWith('image/')) {
+                        filesHtml += `<img src="${item.base64}" class="max-w-[200px] rounded-lg border border-slate-200 cursor-pointer hover:opacity-90 transition-opacity" onclick="window.open('${item.base64}')">`;
+                    } else if (item.type.startsWith('audio/')) {
+                        filesHtml += `<audio controls src="${item.base64}" class="max-w-[250px] h-10"></audio>`;
+                    } else if (item.type.startsWith('video/')) {
+                        filesHtml += `<video controls src="${item.base64}" class="max-w-[250px] rounded-lg border border-slate-200"></video>`;
+                    }
+                });
+                filesHtml += '</div>';
+            }
+            
+            let contentHtml = '';
+            if (isLoading) {
+                contentHtml = '<div class="typing-cursor text-slate-400 text-sm">در حال فکر کردن...</div>';
+            } else if (role === 'user') {
+                contentHtml = `<div class="bg-slate-100 text-slate-800 px-4 py-2.5 rounded-2xl rounded-tr-sm text-sm leading-relaxed inline-block max-w-full break-words">${escapeHtml(text)}</div>`;
+            } else {
+                contentHtml = `<div class="markdown-body text-slate-700 text-sm leading-relaxed"></div>`;
+            }
+            
+            div.innerHTML = `
+                ${avatar}
+                <div class="flex-1 space-y-1 min-w-0">
+                    <div class="font-semibold text-slate-800 text-sm">${role === 'user' ? 'شما' : 'MiMo Assistant'}</div>
+                    ${filesHtml}
+                    ${contentHtml}
+                </div>
+            `;
+            
+            container.appendChild(div);
+            scrollToBottom();
+            return id;
+        }
+
+        function updateMessageUI(id, text, reasoningText, isError = false) {
+            const msgDiv = document.getElementById(id);
+            if (!msgDiv) return;
+            
+            const contentDiv = msgDiv.querySelector('.markdown-body, .typing-cursor');
+            if (!contentDiv) return;
+            
+            contentDiv.classList.remove('typing-cursor');
+            contentDiv.classList.add('markdown-body');
+            
+            let finalHtml = '';
+            if (reasoningText) {
+                finalHtml += `<details class="mb-3 bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs">
+                    <summary class="font-semibold text-amber-800 cursor-pointer flex items-center gap-2">
+                        <i class="ph ph-brain"></i>
+                        فرآیند تفکر (Deep Thinking)
+                    </summary>
+                    <div class="mt-2 text-amber-900/80 leading-relaxed whitespace-pre-wrap font-mono text-[11px]">${escapeHtml(reasoningText)}</div>
+                </details>`;
+            }
+            
+            if (isError) {
+                finalHtml += `<div class="text-red-600 bg-red-50 p-3 rounded-lg border border-red-200 text-sm">${text}</div>`;
+            } else {
+                finalHtml += DOMPurify.sanitize(marked.parse(text));
+            }
+            
+            contentDiv.innerHTML = finalHtml;
+            scrollToBottom();
+        }
+
+        function removeTypingCursor(id) {
+            const msgDiv = document.getElementById(id);
+            if (msgDiv) {
+                const cursor = msgDiv.querySelector('.typing-cursor');
+                if (cursor) cursor.classList.remove('typing-cursor');
+            }
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chat-container');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function updateSendButton() {
+            const btn = document.getElementById('send-btn');
+            if (isGenerating) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="ph ph-spinner animate-spin text-xl"></i>';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = '<span class="text-sm font-semibold hidden sm:inline">ارسال</span><i class="ph ph-paper-plane-right text-lg"></i>';
+            }
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        function configureMarked() {
+            marked.setOptions({
+                gfm: true,
+                breaks: true,
+                headerIds: false
+            });
+        }
+    </script>
+</body>
+</html>
